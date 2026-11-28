@@ -42,6 +42,8 @@ interface TabsState {
   switchMode: (id: string, mode: "visual" | "code", visualAvailable?: boolean) => void;
   updateDraft: (id: string, partial: Partial<DocDraft>) => void;
   markSaving: (id: string) => void;
+  beginViewSave: (id: string) => void;
+  finishViewSave: (id: string, base: DocBase) => void;
   saveSucceeded: (id: string, newBase: DocBase, savedAt?: number) => void;
   saveFailed: (id: string) => void;
   cancelEdit: (id: string) => void;
@@ -245,6 +247,13 @@ export const useTabsStore = create<TabsState>((set, get) => ({
   },
   markSaving(id) {
     set((state) => ({ tabs: updateTabDoc(state.tabs, id, markSaving) }));
+  },
+  beginViewSave(id) {
+    set((state) => ({ tabs: updateTabDoc(state.tabs, id, (doc) => doc.mode === "view" && !doc.saving ? { ...doc, saving: true } : doc) }));
+  },
+  finishViewSave(id, base) {
+    // Görünüm revizyonu sabit kalır; iframe içindeki geçici değerler korunur.
+    set((state) => ({ tabs: updateTabDoc(state.tabs, id, (doc) => doc.mode === "view" && doc.saving ? { ...doc, base, saving: false } : doc) }));
   },
   saveSucceeded(id, newBase, savedAt) {
     set((state) => ({ tabs: updateTabDoc(state.tabs, id, (doc) => saveSucceeded(doc, newBase, savedAt)) }));

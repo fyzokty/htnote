@@ -79,6 +79,11 @@ export interface SaveNotePayload {
   expectedHash: string | null;
 }
 
+export interface SaveCommandVarsPayload {
+  html: string;
+  expectedHash: string;
+}
+
 export interface SaveNoteResult {
   metadata: NoteMetadata;
   contentHash: string;

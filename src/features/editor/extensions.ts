@@ -1,3 +1,4 @@
+import { Commands } from "./commandsNode";
 import { Color, FontFamily, FontSize, TextStyle } from "@tiptap/extension-text-style";
 import { TableKit } from "@tiptap/extension-table";
 import { Placeholder } from "@tiptap/extensions";
@@ -50,6 +51,7 @@ export function createVisualExtensions(placeholder: string, onEditInCode?: () =>
     CopyFields,
     IpBlock,
     Steps.configure({ noteId }),
+    Commands.configure({ noteId }),
     Template,
     Calc,
     NoteLinkDecorations,
