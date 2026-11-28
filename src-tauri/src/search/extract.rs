@@ -85,6 +85,13 @@ mod tests {
     use super::*;
 
     #[test]
+    fn command_variables_are_searchable_with_saved_defaults() {
+        let html = r#"<div class="htnote-commands" data-htnote-widget="commands"><div class="htnote-commands-title">CLI</div><ul class="htnote-commands-list"><li class="htnote-commands-item"><div class="htnote-commands-desc">Switch</div><pre class="htnote-commands-code">interface GigabitEthernet0/8/7.<span class="htnote-commands-var" data-htnote-var="VLAN">123</span>
+set <span class="htnote-commands-var" data-htnote-var="VLAN">123</span></pre></li></ul></div>"#;
+        assert_eq!(extract_text(html), "CLI Switch interface GigabitEthernet0/8/7.123 set 123");
+    }
+
+    #[test]
     fn extracts_visible_blocks_and_entities() {
         assert_eq!(extract_text("<head><title>hidden</title><style>x</style></head><main><div>Bir <b>ve</b></div><p>iki &amp; üç</p><script>bad</script><template>bad</template><noscript>bad</noscript></main>"), "Bir ve iki & üç");
     }

@@ -1,3 +1,4 @@
+import { setCommandVars } from "./setCommandVars";
 import i18n from "@/i18n";
 import { sourceWidgetTypes, type SourceLocator } from "@/features/editor/sourceReveal";
 
@@ -15,6 +16,7 @@ import { useTreeStore } from "@/stores/treeStore";
 import { useUiStore } from "@/stores/uiStore";
 
 export type BridgeMessage =
+  | { type: "HTNOTE_SET_COMMAND_VARS"; index: number; item: number; hidden: boolean }
   | { type: "HTNOTE_READY" }
   | { type: "HTNOTE_OPEN_NOTE"; id: string }
   | { type: "HTNOTE_OPEN_EXTERNAL"; url: string }
@@ -26,6 +28,7 @@ export type BridgeMessage =
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const frames = new Map<string, Window>();
 const stagedFrames = new Map<Window, string>();
+let draftFrames = new WeakSet<Window>();
 const readyFrames = new Set<Window>();
 const pendingHighlights = new Map<string, string>();
 
@@ -60,6 +63,9 @@ export function parseBridgeMessage(event: MessageEvent, expectedWindow: Window, 
   if (event.source !== expectedWindow || event.origin !== noteOrigin || !isRecord(event.data)) return null;
   const data = event.data;
   switch (data.type) {
+    case "HTNOTE_SET_COMMAND_VARS":
+      return Number.isSafeInteger(data.index) && (data.index as number) >= 0 && Number.isSafeInteger(data.item) && (data.item as number) >= 0 && typeof data.hidden === "boolean"
+        ? { type: "HTNOTE_SET_COMMAND_VARS", index: data.index as number, item: data.item as number, hidden: data.hidden } : null;
     case "HTNOTE_READY":
       return data.noteId === undefined || (typeof data.noteId === "string" && uuidPattern.test(data.noteId))
         ? { type: "HTNOTE_READY" } : null;
@@ -123,7 +129,8 @@ export function activateFrame(noteId: string, frame: Window) {
   if (query && readyFrames.has(frame)) requestHighlight(noteId, query);
 }
 
-export function registerFrame(noteId: string, frame: Window, staged = false): () => void {
+export function registerFrame(noteId: string, frame: Window, staged = false, draft = false): () => void {
+  if (draft) draftFrames.add(frame); else draftFrames.delete(frame);
   if (staged) {
     stagedFrames.set(frame, noteId);
     return () => {
@@ -166,7 +173,7 @@ function currentTheme() {
   }
   const audioLabels = Object.fromEntries((["play", "pause", "mute", "unmute", "seek", "title", "error"] as const).map((key) => [key, i18n.t(`audioPlayer.${key}`)]));
   const labels = Object.fromEntries((["copy", "copied", "copyFailed", "reset"] as const).map((key) => [key, i18n.t(`textBox.${key}`)]));
-  return { type: "HTNOTE_THEME", vars, mode, audioLabels, labels: { ...labels, stepsType: i18n.t("widgetTypes.steps"), stepsCounter: i18n.t("steps.counter", { count: "{{count}}", total: "{{total}}" }), stepsProgress: i18n.t("steps.progress"), stepsToggle: i18n.t("steps.toggle", { index: "{{index}}" }), stepsZoom: i18n.t("steps.zoom"), stepsClose: i18n.t("steps.close"), stepsDialog: i18n.t("steps.dialog"), ipblockType: i18n.t("widgetTypes.ipblock"), ipblockCopyList: i18n.t("ipBlock.copyList"), ipblockGateway: i18n.t("ipBlock.gateway"), ipblockPrefix: i18n.t("ipBlock.prefix"), ipblockPlaceholder: i18n.t("ipBlock.placeholder"), ipblockInvalidIPv4: i18n.t("ipBlock.invalidIPv4"), ipblockInvalidPrefix: i18n.t("ipBlock.invalidPrefix"), ipblockGatewayBoundary: i18n.t("ipBlock.gatewayBoundary"), ipblockEmpty: i18n.t("ipBlock.empty"), ipblockSummary: i18n.t("ipBlock.summary", { block: "{{block}}", count: "{{count}}" }), locale: i18n.resolvedLanguage?.split("-")[0] === "en" ? "en" : "tr", calcType: i18n.t("widgetTypes.calc"), calcReset: i18n.t("calc.reset"), calcCopyTotal: i18n.t("calc.copyTotal"), calcTotal: i18n.t("calc.total"), calcContent: i18n.t("editor.calc.content"), calcError: i18n.t("calc.error"), calcLimit: i18n.t("calc.limit"), textboxType: i18n.t("widgetTypes.textbox"), checklistType: i18n.t("widgetTypes.checklist"), checklistReset: i18n.t("checklist.reset"), copyRemaining: i18n.t("checklist.copyRemaining"), checklistProgress: i18n.t("checklist.progress"), templateType: i18n.t("widgetTypes.template"), templateReset: i18n.t("template.reset"), templatePreview: i18n.t("template.preview"), copyfieldsType: i18n.t("widgetTypes.copyfields"), copyAll: i18n.t("copyFields.copyAll"), copyRow: i18n.t("copyFields.copyRow", { name: "{{name}}" }), copyfieldsRow: i18n.t("copyFields.row", { index: "{{index}}" }) } };
+  return { type: "HTNOTE_THEME", vars, mode, audioLabels, labels: { ...labels, commandsType: i18n.t("widgetTypes.commands"), commandsVariables: i18n.t("commands.variables"), commandsHide: i18n.t("commands.hideVariables"), commandsShow: i18n.t("commands.showVariables"), stepsType: i18n.t("widgetTypes.steps"), stepsCounter: i18n.t("steps.counter", { count: "{{count}}", total: "{{total}}" }), stepsProgress: i18n.t("steps.progress"), stepsToggle: i18n.t("steps.toggle", { index: "{{index}}" }), stepsZoom: i18n.t("steps.zoom"), stepsClose: i18n.t("steps.close"), stepsDialog: i18n.t("steps.dialog"), ipblockType: i18n.t("widgetTypes.ipblock"), ipblockCopyList: i18n.t("ipBlock.copyList"), ipblockGateway: i18n.t("ipBlock.gateway"), ipblockPrefix: i18n.t("ipBlock.prefix"), ipblockPlaceholder: i18n.t("ipBlock.placeholder"), ipblockInvalidIPv4: i18n.t("ipBlock.invalidIPv4"), ipblockInvalidPrefix: i18n.t("ipBlock.invalidPrefix"), ipblockGatewayBoundary: i18n.t("ipBlock.gatewayBoundary"), ipblockEmpty: i18n.t("ipBlock.empty"), ipblockSummary: i18n.t("ipBlock.summary", { block: "{{block}}", count: "{{count}}" }), locale: i18n.resolvedLanguage?.split("-")[0] === "en" ? "en" : "tr", calcType: i18n.t("widgetTypes.calc"), calcReset: i18n.t("calc.reset"), calcCopyTotal: i18n.t("calc.copyTotal"), calcTotal: i18n.t("calc.total"), calcContent: i18n.t("editor.calc.content"), calcError: i18n.t("calc.error"), calcLimit: i18n.t("calc.limit"), textboxType: i18n.t("widgetTypes.textbox"), checklistType: i18n.t("widgetTypes.checklist"), checklistReset: i18n.t("checklist.reset"), copyRemaining: i18n.t("checklist.copyRemaining"), checklistProgress: i18n.t("checklist.progress"), templateType: i18n.t("widgetTypes.template"), templateReset: i18n.t("template.reset"), templatePreview: i18n.t("template.preview"), copyfieldsType: i18n.t("widgetTypes.copyfields"), copyAll: i18n.t("copyFields.copyAll"), copyRow: i18n.t("copyFields.copyRow", { name: "{{name}}" }), copyfieldsRow: i18n.t("copyFields.row", { index: "{{index}}" }) } };
 }
 
 function sendTheme(frame: Window) {
@@ -197,6 +204,11 @@ export function handleBridgeMessage(event: MessageEvent) {
   const message = parseBridgeMessage(event, frame, getNoteOrigin());
   if (!message) return;
   switch (message.type) {
+    case "HTNOTE_SET_COMMAND_VARS":
+      if (!draftFrames.has(frame) && frames.get(noteId) === frame && useTabsStore.getState().tabs.find((tab) => tab.noteId === noteId)?.doc.mode === "view") {
+        void setCommandVars(noteId, message.index, message.item, message.hidden);
+      }
+      break;
     case "HTNOTE_READY":
       readyFrames.add(frame);
       sendTheme(frame);
@@ -255,6 +267,7 @@ export function installBridgeHost(target: Window = window): () => void {
 }
 
 export function resetBridgeHostForTests() {
+  draftFrames = new WeakSet();
   frames.clear();
   stagedFrames.clear();
   readyFrames.clear();

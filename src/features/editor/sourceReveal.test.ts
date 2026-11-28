@@ -23,6 +23,13 @@ describe("findSourceRange", () => {
     expect(findSourceRange(state, { kind: "widget", index: 3, widget: "calc" })).toBeNull();
   });
 
+  it("finds a command list nested in a board cell", () => {
+    const command = '<div data-htnote-widget="commands"><pre>interface.42</pre></div>';
+    const doc = '<main id="htnote-content"><div data-htnote-layout="board"><div data-htnote-cell="1 12 1">' + command + '</div></div></main>';
+    const from = doc.indexOf(command);
+    expect(findSourceRange(stateFor(doc), { kind: "widget", index: 0, widget: "commands" })).toEqual({ from, to: from + command.length });
+  });
+
   it("keeps unknown widget markers in the index and handles HTML attribute/tag casing", () => {
     const doc = '<div data-htnote-widget="unknown"></div><DIV DATA-HTNOTE-WIDGET="checklist"></DIV>';
     const state = stateFor(doc);

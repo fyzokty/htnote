@@ -1,3 +1,4 @@
+import { emptyCommand, serializeCommands } from "@/features/editor/commands";
 import i18n from "@/i18n";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -408,4 +409,32 @@ it("validates hidden frame messages and switches print registration atomically",
     newCleanup();
     expect(requestPrint(id)).toBe(false);
   } finally { dispose(); oldCleanup(); newCleanup(); }
+});
+
+
+it("validates command visibility messages and rejects wrong sources, origins and draft frames", async () => {
+  const data = { type: "HTNOTE_SET_COMMAND_VARS", index: 0, item: 0, hidden: true };
+  expect(parseBridgeMessage(message(data), frame, NOTE_ORIGIN)).toEqual(data);
+  for (const bad of [{ index: -1 }, { item: -1 }, { index: 0.5 }, { item: Infinity }, { index: "0" }, { hidden: 1 }, { hidden: null }, { item: Number.MAX_SAFE_INTEGER + 1 }]) {
+    expect(parseBridgeMessage(message({ ...data, ...bad }), frame, NOTE_ORIGIN)).toBeNull();
+  }
+  const html = serializeCommands({ title: "", html: null, items: [{ ...emptyCommand(), code: "run" }] });
+  vi.spyOn(ipc, "readNote").mockResolvedValue({ html, css: "", js: "", contentHash: "old" } as Awaited<ReturnType<typeof ipc.readNote>>);
+  const save = vi.spyOn(ipc, "saveCommandVars").mockResolvedValue({ contentHash: "new" } as Awaited<ReturnType<typeof ipc.saveCommandVars>>);
+  useTabsStore.getState().openNote(id);
+  const dispose = installBridgeHost();
+  let remove = registerFrame(id, frame, false, true);
+  try {
+    window.dispatchEvent(message(data));
+    await Promise.resolve(); expect(save).not.toHaveBeenCalled();
+    remove();
+    remove = registerFrame(id, otherFrame);
+    window.dispatchEvent(message(data));
+    window.dispatchEvent(message(data, otherFrame, "https://evil.test"));
+    window.dispatchEvent(message({ ...data, item: -1 }, otherFrame));
+    await Promise.resolve(); expect(save).not.toHaveBeenCalled();
+    window.dispatchEvent(message(data, otherFrame));
+    await vi.waitFor(() => expect(save).toHaveBeenCalledOnce());
+    expect(save).toHaveBeenCalledWith(id, expect.objectContaining({ expectedHash: "old", html: expect.stringContaining('data-htnote-vars="hidden"') }));
+  } finally { remove(); dispose(); }
 });

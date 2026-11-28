@@ -1,3 +1,4 @@
+import { emptyCommand, serializeCommands } from "@/features/editor/commands";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { serializeCopyFields } from "@/features/editor/copyFields";
 import { parseTemplate, serializeTemplate } from "@/features/editor/template";
@@ -149,6 +150,37 @@ describe("note bridge", () => {
     document.documentElement.removeAttribute("data-ht-theme");
     messages.mockClear();
     vi.spyOn(window.parent, "postMessage").mockImplementation(messages);
+  });
+
+  it("updates all occurrences within one command, copies current values with LF and sends visibility messages", async () => {
+    const item = { ...emptyCommand(), code: "  interface.<VLAN>\nset <VLAN>\n", defaults: { VLAN: "42" } };
+    document.body.innerHTML = serializeCommands({ title: "CLI", html: null, items: [item, item] });
+    await vi.waitFor(() => expect(document.querySelectorAll('[data-testid="commands-copy"]')).toHaveLength(2));
+    hostMessage({ type: "HTNOTE_THEME", labels: { commandsType: "COMMAND LIST", commandsVariables: "Variables", commandsHide: "Hide variables", commandsShow: "Show variables", copy: "Copy", copied: "Copied" } });
+    const inputs = document.querySelectorAll<HTMLInputElement>(".htnote-commands-vars input");
+    expect(inputs).toHaveLength(2);
+    const pre = document.querySelectorAll(".htnote-commands-code");
+    const untouched = pre[1].innerHTML;
+    inputs[0].value = "99<&>"; inputs[0].dispatchEvent(new Event("input", { bubbles: true }));
+    expect(pre[0].textContent).toBe("  interface.99<&>\nset 99<&>\n");
+    expect(pre[1].innerHTML).toBe(untouched);
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+    try {
+      const copy = document.querySelector<HTMLButtonElement>('[data-testid="commands-copy"]')!;
+      copy.click(); await vi.waitFor(() => expect(copyButtonText(copy)).toBe("Copied"));
+      expect(writeText).toHaveBeenCalledWith("  interface.99<&>\nset 99<&>\n\n");
+      vi.useFakeTimers(); copy.click(); await vi.advanceTimersByTimeAsync(1500); expect(copyButtonText(copy)).toBe("Copy");
+    } finally { vi.useRealTimers(); delete (navigator as { clipboard?: unknown }).clipboard; }
+    messages.mockClear();
+    const eye = document.querySelector<HTMLButtonElement>('[data-testid="commands-eye"]')!;
+    eye.click(); expect(document.querySelector(".htnote-commands-vars")).toHaveAttribute("hidden");
+    expect(messages).toHaveBeenCalledWith({ type: "HTNOTE_SET_COMMAND_VARS", index: 0, item: 0, hidden: true }, "*");
+    eye.click(); expect(messages).toHaveBeenLastCalledWith({ type: "HTNOTE_SET_COMMAND_VARS", index: 0, item: 0, hidden: false }, "*");
+    hostMessage({ type: "HTNOTE_THEME", labels: { commandsHide: 42, commandsVariables: "x".repeat(201) } });
+    expect(eye).toHaveAttribute("aria-label", "Hide variables");
+    expect(inputs[0].value).toBe("99<&>");
+    expect(document.querySelectorAll('[data-testid="commands-copy"]')).toHaveLength(2);
   });
 
   async function addSteps() {

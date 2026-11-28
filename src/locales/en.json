@@ -262,7 +262,10 @@
     "fontSearch": "Search fonts",
     "fontNoResults": "No fonts found",
     "fontSizeValue": "{{size}} px",
-    "block": { "move": "Select or drag block", "sideBySide": "Side by side" },
+    "block": {
+      "move": "Select or drag block",
+      "sideBySide": "Side by side"
+    },
     "board": {
       "insert": "Board",
       "addCell": "Add cell",
@@ -345,6 +348,17 @@
       "help": "GW and subnet can be changed in the viewer; network, broadcast and GW addresses are excluded.",
       "preview": "Preview",
       "more": "… (+{{count}} more addresses)"
+    },
+    "commands": {
+      "insert": "Command list",
+      "select": "Select command list",
+      "title": "Title",
+      "description": "Description {{index}}",
+      "code": "Command {{index}}",
+      "up": "Move command {{index}} up",
+      "down": "Move command {{index}} down",
+      "remove": "Delete command {{index}}",
+      "add": "Add command"
     }
   },
   "errors": {
@@ -587,7 +601,8 @@
     "template": "TEMPLATE",
     "calc": "CALCULATION",
     "steps": "STEP-BY-STEP GUIDE",
-    "ipblock": "IP BLOCK"
+    "ipblock": "IP BLOCK",
+    "commands": "COMMAND LIST"
   },
   "textBox": {
     "copy": "Copy",
@@ -635,5 +650,11 @@
     "invalidPrefix": "Select a subnet between /24 and /30",
     "gatewayBoundary": "The gateway cannot be the network or broadcast address in this block",
     "empty": "Usable addresses appear once a valid IP and subnet are entered."
+  },
+  "commands": {
+    "limit": "A command can contain up to 30 variables.",
+    "variables": "Variables",
+    "hideVariables": "Hide variables",
+    "showVariables": "Show variables"
   }
 }

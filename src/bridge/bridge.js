@@ -138,6 +138,14 @@
   :where(.htnote-widget-actions button:focus-visible){outline:2px solid var(--ht-widget-accent,#4648d4);outline-offset:2px}
   :where(.htnote-widget-actions button[data-feedback="copied"]){color:var(--ht-widget-accent,#4648d4)}
 
+
+:where(.htnote-commands){container-type:inline-size;container-name:widget;box-sizing:border-box;min-width:0;max-width:100%;margin:1em 0;padding:20px;border:1px solid var(--ht-widget-divider,#e0e3ee);border-radius:16px;color:var(--ht-widget-text,#0d1c2e);background:var(--ht-widget-surface,#ffffff);font-family:var(--ht-font,system-ui,sans-serif);overflow-wrap:anywhere}
+:where(.htnote-commands-title){font:600 18px/1.4 var(--ht-font,system-ui,sans-serif);min-height:1lh;margin-bottom:8px;white-space:pre-wrap}
+:where(.htnote-commands-list){list-style:none;margin:0;padding:0}
+:where(.htnote-commands-item){position:relative;padding:12px 0;border-bottom:1px solid var(--ht-widget-divider,#e0e3ee)}
+:where(.htnote-commands-desc){white-space:pre-wrap;margin-bottom:8px}
+:where(.htnote-commands-code){box-sizing:border-box;margin:8px 0 0;padding:12px;border:1px solid var(--ht-widget-divider,#e0e3ee);border-radius:8px;background:var(--ht-widget-field,#f8f9ff);font:14px/1.6 Consolas,ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
+:where(.htnote-commands-var){color:var(--ht-widget-accent,#4648d4);background:color-mix(in srgb,var(--ht-widget-accent,#4648d4) 10%,transparent);border-radius:3px}
 :where(.htnote-steps){container-type:inline-size;container-name:widget;box-sizing:border-box;min-width:0;max-width:100%;margin:1em 0;padding:20px;border:1px solid var(--ht-widget-divider,#e0e3ee);border-radius:16px;color:var(--ht-widget-text,#0d1c2e);background:var(--ht-widget-surface,#ffffff);box-shadow:var(--ht-widget-shadow,0 10px 25px -4px #4755690f,0 4px 10px -2px #6366f10a);font-family:var(--ht-font,system-ui,sans-serif);overflow-wrap:anywhere}
 :where(.htnote-steps-title){font:600 18px/1.4 var(--ht-font,system-ui,sans-serif);min-height:1lh;margin-bottom:8px;white-space:pre-wrap}
 :where(.htnote-steps-list){margin:0;padding-left:28px}
@@ -303,6 +311,17 @@ ${printing ? ".htnote-calc-lines{display:none!important}.htnote-calc-print{displ
   @keyframes ht-widget-pop{0%{transform:scale(.85)}60%{transform:scale(1.08)}100%{transform:scale(1)}}
   @keyframes ht-widget-fade{from{opacity:.65}to{opacity:1}}
 
+  .htnote-commands-actions{justify-content:flex-end;position:absolute;right:0;top:12px;margin-bottom:8px}
+  .htnote-commands-desc{padding-right:150px}
+  .htnote-commands-controls{min-height:36px}
+  @container widget (max-width:360px){.htnote-commands-actions{position:static}.htnote-commands-desc{padding-right:0}}
+  .htnote-commands-vars{display:flex;align-items:center;flex-wrap:wrap;gap:8px;color:var(--ht-widget-muted);font-size:12px}
+  .htnote-commands-vars[hidden]{display:none}
+  .htnote-commands-vars label{display:flex;align-items:center;gap:6px;min-width:0}
+  .htnote-commands-vars input{box-sizing:border-box;min-width:0;width:140px;max-width:100%;padding:6px 8px;border:1px solid var(--ht-widget-border);border-radius:8px;background:var(--ht-widget-field);color:var(--ht-widget-text);font:13px/1.6 Consolas,ui-monospace,monospace}
+  .htnote-commands-vars input::placeholder{color:var(--ht-widget-muted);opacity:.6}
+  @media print{.htnote-commands-controls{display:none!important}.htnote-commands-code{max-height:none;overflow:visible}}
+  ${printing ? ".htnote-commands-controls{display:none!important}" : ""}
   .htnote-steps-summary{min-width:100px;color:var(--ht-widget-muted);font-size:12px;text-align:right}
   .htnote-steps-progress{height:6px;border-radius:999px;background:var(--ht-widget-divider);overflow:hidden;margin-top:6px}
   .htnote-steps-progress>div{height:100%;background:var(--ht-widget-accent);border-radius:inherit;transition:width calc(300ms * (1 - var(--ht-reduced-motion,0))) ease-out}
@@ -965,9 +984,68 @@ ${printing ? ".htnote-calc-lines{display:none!important}.htnote-calc-print{displ
     reset.addEventListener("click", () => { rows().forEach((row) => { bindings.get(row).done = false; }); update(); });
     steps.set(box, { update }); update();
   }
+  let commands;
+  function enhanceCommands(box) {
+    if (commands?.has(box)) return;
+    const list = box.querySelector(":scope > ul.htnote-commands-list");
+    if (!list) return;
+    const setText = (element, value) => { if (element.textContent !== value) element.textContent = value; };
+    const updateHeader = createWidgetHeader(box, "commandsType", ["M4 3h16a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1", "m7 8 4 4-4 4", "M13 16h4"], document.createDocumentFragment());
+    const bindings = new WeakMap();
+    const update = () => {
+      updateHeader();
+      Array.from(list.querySelectorAll(":scope > li.htnote-commands-item")).forEach((row) => {
+        let binding = bindings.get(row);
+        if (!binding) {
+          const pre = row.querySelector(":scope > pre.htnote-commands-code");
+          if (!pre) return;
+          const controls = document.createElement("div"), actions = document.createElement("div"), vars = document.createElement("div"), caption = document.createElement("span");
+          const eye = document.createElement("button"), copy = document.createElement("button");
+          controls.className = "htnote-commands-controls"; actions.className = "htnote-widget-actions htnote-commands-actions"; vars.className = "htnote-commands-vars";
+          eye.type = "button"; eye.dataset.testid = "commands-eye";
+          eye.append(createWidgetIcon(["M2 12s3-7 10-7 10 7 10 7-3 7-10 7S2 12 2 12", "M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6"]));
+          copy.type = "button"; copy.dataset.testid = "commands-copy";
+          actions.append(eye, copy); vars.append(caption);
+          const groups = new Map();
+          pre.querySelectorAll("span.htnote-commands-var[data-htnote-var]").forEach((span) => {
+            const name = span.getAttribute("data-htnote-var");
+            if (!/^[A-Za-z0-9_.-]{1,40}$/.test(name)) return;
+            if (groups.has(name)) { groups.get(name).spans.push(span); return; }
+            if (groups.size >= 30) return;
+            const label = document.createElement("label"), input = document.createElement("input");
+            label.append(document.createTextNode(name), input); input.value = span.textContent; input.placeholder = name; input.spellcheck = false;
+            const group = { input, spans: [span] }; groups.set(name, group); vars.append(label);
+            input.addEventListener("input", () => { group.spans.forEach((target) => setText(target, input.value)); });
+          });
+          controls.append(actions, vars); row.insertBefore(controls, pre);
+          binding = { eye, vars, caption, copyUpdate: bindWidgetCopy(copy, "copy", () => pre.textContent + "\n") };
+          bindings.set(row, binding);
+          eye.addEventListener("click", () => {
+            const hidden = row.getAttribute("data-htnote-vars") !== "hidden";
+            if (hidden) row.setAttribute("data-htnote-vars", "hidden"); else row.removeAttribute("data-htnote-vars");
+            updateRow(row, binding);
+            send("HTNOTE_SET_COMMAND_VARS", { index: Array.from(document.querySelectorAll('[data-htnote-widget="commands"]')).indexOf(box), item: Array.from(list.querySelectorAll(":scope > li.htnote-commands-item")).indexOf(row), hidden });
+          });
+        }
+        const description = row.querySelector(":scope > .htnote-commands-desc");
+        if (description) description.hidden = !description.textContent.trim();
+        updateRow(row, binding);
+      });
+    };
+    function updateRow(row, binding) {
+      const hidden = row.getAttribute("data-htnote-vars") === "hidden";
+      binding.vars.hidden = hidden;
+      binding.eye.setAttribute("aria-pressed", String(hidden));
+      binding.eye.setAttribute("aria-label", boxLabels[hidden ? "commandsShow" : "commandsHide"] || "");
+      setText(binding.caption, boxLabels.commandsVariables || "");
+      binding.copyUpdate();
+    }
+    commands ??= new WeakMap();
+    commands.set(box, { update }); update();
+  }
   function scanWidgets(node) {
     if (node.nodeType !== 1) return;
-    for (const [kind, enhance] of [["textbox", enhanceTextBox], ["checklist", enhanceChecklist], ["copyfields", enhanceCopyFields], ["template", enhanceTemplate], ["calc", enhanceCalc], ["ipblock", enhanceIpBlock], ["steps", enhanceSteps]]) {
+    for (const [kind, enhance] of [["textbox", enhanceTextBox], ["checklist", enhanceChecklist], ["copyfields", enhanceCopyFields], ["template", enhanceTemplate], ["calc", enhanceCalc], ["ipblock", enhanceIpBlock], ["steps", enhanceSteps], ["commands", enhanceCommands]]) {
       const selector = `[data-htnote-widget="${kind}"]`;
       if (node.matches(selector)) enhance(node);
       node.querySelectorAll(selector).forEach(enhance);
@@ -975,7 +1053,7 @@ ${printing ? ".htnote-calc-lines{display:none!important}.htnote-calc-print{displ
   }
   function updateWidgets() {
     document.querySelectorAll('[data-htnote-widget]').forEach((box) => {
-      textBoxes.get(box)?.update(); checklists.get(box)?.update(); copyFields.get(box)?.update(); templates.get(box)?.update(); calcs.get(box)?.update(); ipBlocks.get(box)?.update(); steps.get(box)?.update();
+      textBoxes.get(box)?.update(); checklists.get(box)?.update(); copyFields.get(box)?.update(); templates.get(box)?.update(); calcs.get(box)?.update(); ipBlocks.get(box)?.update(); steps.get(box)?.update(); commands?.get(box)?.update();
     });
   }
   scanWidgets(root);
@@ -983,11 +1061,16 @@ ${printing ? ".htnote-calc-lines{display:none!important}.htnote-calc-print{displ
     // Aynı widget'ın çok sayıda sonuç/değer değişimi tek geliştirmede birleştirilir.
     const boxes = new Set();
     records.forEach((record) => {
+      // Geçici komut değerleri yalnız kendi span’lerini değiştirir; ortak taramayı tetiklemez.
+      if (commands) {
+        const target = record.target.nodeType === 1 ? record.target : record.target.parentElement;
+        if (target?.closest(".htnote-commands-code,.htnote-commands-controls")) return;
+      }
       record.addedNodes.forEach(scanWidgets);
       const box = record.target.nodeType === 1 ? record.target.closest('[data-htnote-widget]') : record.target.parentElement?.closest('[data-htnote-widget]');
       if (box) boxes.add(box);
     });
-    boxes.forEach((box) => { scanWidgets(box); textBoxes.get(box)?.update(); checklists.get(box)?.update(); copyFields.get(box)?.update(); templates.get(box)?.update(); calcs.get(box)?.update(); ipBlocks.get(box)?.update(); steps.get(box)?.update(); });
+    boxes.forEach((box) => { scanWidgets(box); textBoxes.get(box)?.update(); checklists.get(box)?.update(); copyFields.get(box)?.update(); templates.get(box)?.update(); calcs.get(box)?.update(); ipBlocks.get(box)?.update(); steps.get(box)?.update(); commands?.get(box)?.update(); });
   }).observe(root, { childList: true, subtree: true, characterData: true });
   window.addEventListener("beforeprint", updateWidgets);
   const audioPlayers = new WeakMap();
@@ -1344,7 +1427,7 @@ ${printing ? ".htnote-calc-lines{display:none!important}.htnote-calc-print{displ
     if (e.source !== window.parent || !e.data || typeof e.data !== "object") return;
     const { type, vars, mode, query, scrollY, token, contentWidth, audioLabels: labels, labels: widgetLabels } = e.data;
     if (type === "HTNOTE_THEME" && widgetLabels && typeof widgetLabels === "object" && !Array.isArray(widgetLabels)) {
-      for (const key of ["copy", "copied", "copyFailed", "reset", "textboxType", "checklistType", "checklistReset", "copyRemaining", "checklistProgress", "copyfieldsType", "copyAll", "copyRow", "copyfieldsRow", "templateType", "templateReset", "templatePreview", "calcType", "calcReset", "calcCopyTotal", "calcTotal", "calcContent", "calcError", "calcLimit", "ipblockType", "ipblockCopyList", "ipblockGateway", "ipblockPrefix", "ipblockPlaceholder", "ipblockSummary", "ipblockInvalidIPv4", "ipblockInvalidPrefix", "ipblockGatewayBoundary", "ipblockEmpty", "stepsType", "stepsCounter", "stepsProgress", "stepsToggle", "stepsZoom", "stepsClose", "stepsDialog"]) {
+      for (const key of ["copy", "copied", "copyFailed", "reset", "textboxType", "checklistType", "checklistReset", "copyRemaining", "checklistProgress", "copyfieldsType", "copyAll", "copyRow", "copyfieldsRow", "templateType", "templateReset", "templatePreview", "calcType", "calcReset", "calcCopyTotal", "calcTotal", "calcContent", "calcError", "calcLimit", "ipblockType", "ipblockCopyList", "ipblockGateway", "ipblockPrefix", "ipblockPlaceholder", "ipblockSummary", "ipblockInvalidIPv4", "ipblockInvalidPrefix", "ipblockGatewayBoundary", "ipblockEmpty", "stepsType", "stepsCounter", "stepsProgress", "stepsToggle", "stepsZoom", "stepsClose", "stepsDialog", "commandsType", "commandsVariables", "commandsHide", "commandsShow"]) {
         if (typeof widgetLabels[key] === "string" && widgetLabels[key].length <= 200) boxLabels[key] = widgetLabels[key];
       }
       if (Object.prototype.hasOwnProperty.call(widgetLabels, "locale")) boxLabels.locale = widgetLabels.locale === "en" ? "en" : "tr";

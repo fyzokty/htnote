@@ -10,6 +10,14 @@ export function widgetThemeDeclarations(mode: "light" | "dark", tokens: CSSStyle
 
 // Bridge olmayan HTML çıktısında da alanlar kendi güvenli açık tema yedeklerini taşır.
 export const widgetBaseCss = `
+:where(.htnote-commands){container-type:inline-size;container-name:widget;box-sizing:border-box;min-width:0;max-width:100%;margin:1em 0;padding:20px;border:1px solid var(--ht-widget-divider,#e0e3ee);border-radius:16px;color:var(--ht-widget-text,#0d1c2e);background:var(--ht-widget-surface,#ffffff);font-family:var(--ht-font,system-ui,sans-serif);overflow-wrap:anywhere}
+:where(.htnote-commands-title){font:600 18px/1.4 var(--ht-font,system-ui,sans-serif);min-height:1lh;margin-bottom:8px;white-space:pre-wrap}
+:where(.htnote-commands-list){list-style:none;margin:0;padding:0}
+:where(.htnote-commands-item){position:relative;padding:12px 0;border-bottom:1px solid var(--ht-widget-divider,#e0e3ee)}
+:where(.htnote-commands-desc){white-space:pre-wrap;margin-bottom:8px}
+:where(.htnote-commands-code){box-sizing:border-box;margin:8px 0 0;padding:12px;border:1px solid var(--ht-widget-divider,#e0e3ee);border-radius:8px;background:var(--ht-widget-field,#f8f9ff);font:14px/1.6 Consolas,ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
+:where(.htnote-commands-var){color:var(--ht-widget-accent,#4648d4);background:color-mix(in srgb,var(--ht-widget-accent,#4648d4) 10%,transparent);border-radius:3px}
+
 :where(.htnote-steps){container-type:inline-size;container-name:widget;box-sizing:border-box;min-width:0;max-width:100%;margin:1em 0;padding:20px;border:1px solid var(--ht-widget-divider,#e0e3ee);border-radius:16px;color:var(--ht-widget-text,#0d1c2e);background:var(--ht-widget-surface,#ffffff);box-shadow:var(--ht-widget-shadow,0 10px 25px -4px #4755690f,0 4px 10px -2px #6366f10a);font-family:var(--ht-font,system-ui,sans-serif);overflow-wrap:anywhere}
 :where(.htnote-steps-title){font:600 18px/1.4 var(--ht-font,system-ui,sans-serif);min-height:1lh;margin-bottom:8px;white-space:pre-wrap}
 :where(.htnote-steps-list){margin:0;padding-left:28px}

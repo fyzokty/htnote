@@ -262,7 +262,10 @@
     "fontSearch": "Font ara",
     "fontNoResults": "Font bulunamadı",
     "fontSizeValue": "{{size}} px",
-    "block": { "move": "Bloğu seç veya sürükle", "sideBySide": "Yan yana" },
+    "block": {
+      "move": "Bloğu seç veya sürükle",
+      "sideBySide": "Yan yana"
+    },
     "board": {
       "insert": "Pano",
       "addCell": "Hücre ekle",
@@ -345,6 +348,17 @@
       "help": "Görünümde GW ve subnet değiştirilebilir; listede ağ, yayın ve GW adresleri yer almaz.",
       "preview": "Önizleme",
       "more": "… (+{{count}} adres daha)"
+    },
+    "commands": {
+      "insert": "Komut listesi",
+      "select": "Komut listesini seç",
+      "title": "Başlık",
+      "description": "Açıklama {{index}}",
+      "code": "Komut {{index}}",
+      "up": "Komut {{index}} yukarı taşı",
+      "down": "Komut {{index}} aşağı taşı",
+      "remove": "Komut {{index}} sil",
+      "add": "Komut ekle"
     }
   },
   "errors": {
@@ -587,7 +601,8 @@
     "template": "ŞABLON DOLDURUCU",
     "calc": "HESAP DEFTERİ",
     "steps": "ADIM ADIM REHBER",
-    "ipblock": "IP BLOĞU"
+    "ipblock": "IP BLOĞU",
+    "commands": "KOMUT LİSTESİ"
   },
   "textBox": {
     "copy": "Kopyala",
@@ -635,5 +650,11 @@
     "invalidPrefix": "/24 ile /30 arasında bir subnet seçin",
     "gatewayBoundary": "Ağ geçidi bu blokta ağ veya yayın adresi olamaz",
     "empty": "Geçerli bir IP ve alt ağ girildiğinde kullanılabilir adresler listelenecektir."
+  },
+  "commands": {
+    "limit": "Bir komutta en fazla 30 değişken kullanılabilir.",
+    "variables": "Değişkenler",
+    "hideVariables": "Değişkenleri gizle",
+    "showVariables": "Değişkenleri göster"
   }
 }

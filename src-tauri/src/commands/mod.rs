@@ -1,3 +1,4 @@
+use crate::notes::command_vars::{save_command_vars_dir, SaveCommandVarsInput};
 use serde::Serialize;
 
 use crate::error::AppError;
@@ -244,6 +245,23 @@ pub async fn save_note(app: tauri::AppHandle, id: uuid::Uuid, payload: SaveNoteI
     }).await.map_err(|error| AppError::Internal(error.to_string()))?
 }
 
+fn command_vars_window(label: &str) -> Result<(), AppError> {
+    if label != "main" {
+        return Err(AppError::InvalidName("Command visibility can only be saved from the main window".into()));
+    }
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn save_command_vars(window: tauri::Window, app: tauri::AppHandle, id: uuid::Uuid, payload: SaveCommandVarsInput) -> Result<SaveNoteOutput, AppError> {
+    command_vars_window(window.label())?;
+    wait_for_index(&app).await?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app.state::<AppState>();
+        save_note_in_state(&state, id, payload, save_command_vars_dir)
+    }).await.map_err(|error| AppError::Internal(error.to_string()))?
+}
+
 #[tauri::command]
 pub async fn update_metadata(app: tauri::AppHandle, id: uuid::Uuid, patch: MetadataPatch) -> Result<MetadataUpdateResult, AppError> {
     wait_for_index(&app).await?;
@@ -331,11 +349,11 @@ pub async fn list_drafts(app: tauri::AppHandle) -> Result<Vec<DraftData>, AppErr
         .await.map_err(|error| AppError::Internal(error.to_string()))?
 }
 
-fn save_note_in_state(
+fn save_note_in_state<T>(
     state: &AppState,
     id: uuid::Uuid,
-    payload: SaveNoteInput,
-    save: impl FnOnce(&std::path::Path, SaveNoteInput) -> Result<SaveNoteOutput, AppError>,
+    payload: T,
+    save: impl FnOnce(&std::path::Path, T) -> Result<SaveNoteOutput, AppError>,
 ) -> Result<SaveNoteOutput, AppError> {
     let mut index = state.note_index.write().map_err(|error| AppError::Internal(error.to_string()))?;
     let indexed = index.by_id.get(&id).cloned().ok_or_else(|| AppError::NotFound(id.to_string()))?;
@@ -583,6 +601,14 @@ mod tests {
     use crate::notes::create::create_note_in;
     use crate::notes::model::{write_metadata_atomic, NoteMetadata};
     use crate::notes::read::read_note_dir;
+
+    #[test]
+    fn command_visibility_requires_main_window() {
+        assert!(command_vars_window("main").is_ok());
+        for label in ["note", "__draft", "pdf-export-1", ""] {
+            assert!(command_vars_window(label).is_err());
+        }
+    }
 
     #[test]
     fn terminal_directory_only_accepts_existing_directories_inside_root() {

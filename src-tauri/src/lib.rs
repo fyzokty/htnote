@@ -119,6 +119,7 @@ pub fn run() {
             commands::get_broken_links,
             commands::read_note,
             commands::save_note,
+            commands::save_command_vars,
             commands::export_single_html,
             commands::export_zip,
             commands::export_pdf,

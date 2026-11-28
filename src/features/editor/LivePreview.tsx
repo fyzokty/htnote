@@ -30,7 +30,7 @@ export function LivePreview({ noteId, html, css, js }: LivePreviewProps) {
 
   useEffect(() => {
     const frame = frameRef.current?.contentWindow;
-    return frame ? registerFrame(`${noteId}:preview`, frame) : undefined;
+    return frame ? registerFrame(`${noteId}:preview`, frame, false, true) : undefined;
   }, [noteId]);
 
   useEffect(() => {

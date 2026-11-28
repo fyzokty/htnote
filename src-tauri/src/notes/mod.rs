@@ -7,3 +7,4 @@ pub mod naming;
 pub mod read;
 pub mod rename;
 pub mod save;
+pub mod command_vars;
