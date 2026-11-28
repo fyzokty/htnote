@@ -51,6 +51,16 @@ pub enum Motion {
     Off,
 }
 
+#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum TerminalLaunch {
+    #[default]
+    Shell,
+    Claude,
+    Codex,
+    Gemini,
+}
+
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Language {
@@ -87,6 +97,8 @@ pub struct Settings {
     pub theme: Theme,
     #[serde(default)]
     pub motion: Motion,
+    #[serde(default)]
+    pub terminal_launch: TerminalLaunch,
     pub language: Option<Language>,
     pub sidebar_width: u32,
     pub sidebar_visible: bool,
@@ -120,6 +132,7 @@ impl Default for Settings {
             last_export_dir: None,
             theme: Theme::System,
             motion: Motion::System,
+            terminal_launch: TerminalLaunch::default(),
             language: None,
             sidebar_width: 260,
             sidebar_visible: true,
@@ -147,6 +160,7 @@ pub struct SettingsPatch {
     pub last_export_dir: Option<Option<String>>,
     pub theme: Option<Theme>,
     pub motion: Option<Motion>,
+    pub terminal_launch: Option<TerminalLaunch>,
     #[serde(default, deserialize_with = "nullable_field")]
     pub language: Option<Option<Language>>,
     pub sidebar_width: Option<u32>,
@@ -194,6 +208,7 @@ pub fn apply_patch(settings: &Settings, patch: SettingsPatch) -> Settings {
         last_export_dir: patch.last_export_dir.unwrap_or_else(|| settings.last_export_dir.clone()),
         theme: patch.theme.unwrap_or_else(|| settings.theme.clone()),
         motion: patch.motion.unwrap_or_else(|| settings.motion.clone()),
+        terminal_launch: patch.terminal_launch.unwrap_or(settings.terminal_launch),
         language: patch.language.unwrap_or_else(|| settings.language.clone()),
         sidebar_width: patch.sidebar_width.unwrap_or(settings.sidebar_width),
         sidebar_visible: patch.sidebar_visible.unwrap_or(settings.sidebar_visible),
@@ -337,6 +352,32 @@ fn probe_writable_dir(directory: &Path) -> Result<(), AppError> {
 mod tests {
     use super::*;
     use tempfile::tempdir;
+
+    #[test]
+    fn terminal_launch_defaults_patches_and_persists() {
+        let dir = tempdir().unwrap();
+        let mut legacy = serde_json::to_value(Settings::default()).unwrap();
+        legacy.as_object_mut().unwrap().remove("terminalLaunch");
+        fs::write(dir.path().join("settings.json"), serde_json::to_vec(&legacy).unwrap()).unwrap();
+        let settings = load_settings(dir.path()).unwrap();
+        assert_eq!(settings.terminal_launch, TerminalLaunch::Shell);
+        for (name, expected) in [
+            ("shell", TerminalLaunch::Shell), ("claude", TerminalLaunch::Claude),
+            ("codex", TerminalLaunch::Codex), ("gemini", TerminalLaunch::Gemini),
+        ] {
+            let patch = serde_json::from_value(serde_json::json!({ "terminalLaunch": name })).unwrap();
+            let changed = apply_patch(&settings, patch);
+            assert_eq!(changed.terminal_launch, expected);
+            assert_eq!(apply_patch(&changed, SettingsPatch::default()).terminal_launch, expected);
+            save_settings_atomic(dir.path(), &changed).unwrap();
+            assert_eq!(load_settings(dir.path()).unwrap().terminal_launch, expected);
+            assert_eq!(serde_json::to_value(&changed).unwrap()["terminalLaunch"], name);
+        }
+        assert!(serde_json::from_value::<SettingsPatch>(serde_json::json!({ "terminalLaunch": "custom command" })).is_err());
+        let mut invalid = serde_json::to_value(settings).unwrap();
+        invalid["terminalLaunch"] = "custom command".into();
+        assert!(serde_json::from_value::<Settings>(invalid).is_err());
+    }
 
     #[test]
     fn auto_save_defaults_patches_and_persists() {

@@ -28,9 +28,10 @@ export function TabBar() {
   const tabOrder = tabs.map((tab) => tab.noteId).join("\0");
   const sizing = useSettingsStore((state) => state.settings?.tabSizing ?? "fixed");
   const [menu, setMenu] = useState<MenuState | null>(null);
+  const menuNote = useTreeStore((state) => menu && !isSpecialTabId(menu.noteId) ? state.findNoteById(menu.noteId) : null);
   const scrollArea = useRef<HTMLDivElement>(null);
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
-  const { createNote } = useTreeActions((id) => useTabsStore.getState().openNote(id));
+  const { createNote, openTerminal } = useTreeActions((id) => useTabsStore.getState().openNote(id));
 
   useShortcut("closeTab", () => { const id = useTabsStore.getState().activeId; if (id) void useTabsStore.getState().close(id); });
   useShortcut("nextTab", () => useTabsStore.getState().next());
@@ -104,6 +105,7 @@ export function TabBar() {
         { id: "close", label: t("tabs.close"), shortcut: formatShortcut("closeTab"), onSelect: () => { void useTabsStore.getState().close(menu.noteId); } },
         { id: "closeOthers", label: t("tabs.closeOthers"), onSelect: () => { void useTabsStore.getState().closeOthers(menu.noteId); } },
         ...(!isSpecialTabId(menu.noteId) ? [{ id: "reveal", label: t("tabs.revealInTree"), onSelect: () => useTreeStore.getState().revealNote(menu.noteId) }] : []),
+        ...(menuNote ? [{ id: "terminal", label: t("tree.openTerminal"), onSelect: () => void openTerminal(menuNote) }] : []),
       ]} />}</PopoverPresence>
     </div>
   );

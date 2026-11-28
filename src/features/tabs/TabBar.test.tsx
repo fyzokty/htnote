@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { mockIPC } from "@tauri-apps/api/mocks";
 
 import { TabBar } from "@/features/tabs/TabBar";
 import { dispatchShortcut } from "@/lib/shortcuts/manager";
@@ -22,6 +23,22 @@ beforeEach(() => {
 });
 
 describe("TabBar", () => {
+  it("opens the note directory from the tree through terminal IPC", async () => {
+    const calls: unknown[] = [];
+    mockIPC((command, args) => { if (command === "open_terminal") calls.push(args); });
+    render(<TabBar />);
+    fireEvent.contextMenu(screen.getByRole("tab", { name: "Alpha" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Terminalde Aç" }));
+    await waitFor(() => expect(calls).toEqual([{ relPath: "folder/Alpha" }]));
+  });
+
+  it("hides terminal launch when the note is absent from the tree", () => {
+    useTreeStore.setState({ tree: [] });
+    render(<TabBar />);
+    fireEvent.contextMenu(screen.getAllByRole("tab")[0]);
+    expect(screen.queryByRole("menuitem", { name: "Terminalde Aç" })).not.toBeInTheDocument();
+  });
+
   it("shows the dirty dot from the tab document", () => {
     useTabsStore.getState().enterEdit("a", { html: "old", css: null, js: null, contentHash: "hash" });
     useTabsStore.getState().updateDraft("a", { html: "new" });
@@ -42,6 +59,7 @@ describe("TabBar", () => {
     expect(trash).toHaveAttribute("aria-selected", "true");
     fireEvent.contextMenu(settings);
     expect(screen.queryByRole("menuitem", { name: "Ağaçta Göster" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: "Terminalde Aç" })).not.toBeInTheDocument();
     fireEvent.keyDown(document, { key: "Escape" });
     fireEvent.click(screen.getByRole("button", { name: "Ayarlar sekmesini kapat" }));
     await waitFor(() => expect(screen.queryByRole("tab", { name: "Ayarlar" })).not.toBeInTheDocument());

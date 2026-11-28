@@ -71,6 +71,11 @@ export function useTreeActions(onOpenNote?: (id: string) => void) {
     catch (error) { notifyError(error); }
   }, []);
 
+  const openTerminal = useCallback(async (node: TreeNode) => {
+    try { await ipc.openTerminal(node.relPath); }
+    catch (error) { notifyError(error); }
+  }, []);
+
   const moveNode = useCallback(async (node: TreeNode, targetRelPath: string) => {
     const state = useTreeStore.getState();
     if (!canDrop(node, targetRelPath, state.tree)) return;
@@ -90,5 +95,5 @@ export function useTreeActions(onOpenNote?: (id: string) => void) {
     } catch (error) { notifyError(error); }
   }, []);
 
-  return { createNote, createFolder, renameNode, revealNode, moveNode };
+  return { createNote, createFolder, renameNode, revealNode, openTerminal, moveNode };
 }

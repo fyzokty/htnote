@@ -51,6 +51,7 @@
     "cancelMove": "Cancel",
     "confirmMove": "Move",
     "reveal": "Show in File Explorer",
+    "openTerminal": "Open in Terminal",
     "trash": "Move to Trash"
   },
   "favorites": {
@@ -425,6 +426,15 @@
     "chooseFirst": "Choose how to handle the external change before saving."
   },
   "settings": {
+    "terminal": "Terminal",
+    "terminalLaunch": "Launch tool",
+    "terminalOptions": {
+      "shell": "Shell only",
+      "claude": "Claude Code",
+      "codex": "Codex CLI",
+      "gemini": "Gemini CLI"
+    },
+    "terminalHint": "The selected CLI tool must be installed and signed in. Note content can influence the AI; review the tool's permission settings.",
     "autoSave": "Auto save",
     "autoSaveHint": "The note is saved to disk shortly after you stop editing.",
     "autoSaveOptions": {

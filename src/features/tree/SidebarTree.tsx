@@ -178,7 +178,7 @@ export function SidebarTree({ onOpenNote }: { onOpenNote: (id: string) => void }
   const renamingRelPath = useTreeStore((state) => state.renamingRelPath);
   const setRenaming = useTreeStore((state) => state.setRenaming);
   const flashedKey = useTreeStore((state) => state.flashedKey);
-  const { createNote, createFolder, renameNode, revealNode, moveNode } = useTreeActions(onOpenNote);
+  const { createNote, createFolder, renameNode, revealNode, openTerminal, moveNode } = useTreeActions(onOpenNote);
   const [menu, setMenu] = useState<{ node: TreeNode; x: number; y: number; trigger: HTMLElement } | null>(null);
   const [moveSource, setMoveSource] = useState<TreeNode | null>(null);
   const [dragSource, setDragSource] = useState<TreeNode | null>(null);
@@ -330,6 +330,7 @@ export function SidebarTree({ onOpenNote }: { onOpenNote: (id: string) => void }
       { id: "exportZip", label: `${t("viewer.export")} ▸ ${t("export.zip")}`, disabled: exportBusy, onSelect: () => { if (menu.node.type === "note") void exportNote(menu.node.id, menu.node.title, "zip"); } },
     ] : []),
     { id: "reveal", label: t("tree.reveal"), onSelect: () => void revealNode(menu.node) },
+    { id: "terminal", label: t("tree.openTerminal"), onSelect: () => void openTerminal(menu.node) },
     { id: "trash", danger: true, label: t("tree.trash"), onSelect: () => void deleteTreeItem(menu.node) },
   ] : [];
 

@@ -1,10 +1,11 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { mockIPC } from "@tauri-apps/api/mocks";
 
 import { resolveUnsaved } from "@/features/editor/unsavedGuard";
 import { changeRootFlow } from "@/features/settings/changeRoot";
 import { ipc } from "@/lib/ipc";
-import type { Settings } from "@/lib/types";
+import type { Settings, SettingsPatch } from "@/lib/types";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { resetTabsStoreForTests, useTabsStore } from "@/stores/tabsStore";
 import { resetTreeStoreForTests, useTreeStore } from "@/stores/treeStore";
@@ -17,7 +18,7 @@ vi.mock("@/features/editor/unsavedGuard", () => ({ resolveUnsaved: vi.fn() }));
 const settings: Settings = {
   rootDir: "C:/Old", lastExportDir: null, theme: "system", motion: "system", language: null,
   sidebarWidth: 260, sidebarVisible: true, tabSizing: "fixed", contentWidth: "comfortable", editorSplitRatio: 50, editorLivePreview: true,
-  autoSave: true, backlinksExpanded: true, openTabs: [], activeTab: null, expandedFolders: [], onboardingDone: true,
+  autoSave: true, backlinksExpanded: true, terminalLaunch: "shell", openTabs: [], activeTab: null, expandedFolders: [], onboardingDone: true,
 };
 
 beforeEach(() => {
@@ -31,6 +32,24 @@ beforeEach(() => {
 });
 
 describe("SettingsView", () => {
+  it("sends the selected terminal launch setting through IPC", async () => {
+    const patches: unknown[] = [];
+    mockIPC((command, args) => {
+      if (command === "update_settings") {
+        const { patch } = args as { patch: SettingsPatch };
+        patches.push(patch);
+        return { ...settings, ...patch };
+      }
+    });
+    render(<SettingsView />);
+    for (const [label, terminalLaunch] of [["Claude Code", "claude"], ["Codex CLI", "codex"], ["Gemini CLI", "gemini"], ["Yalnız kabuk", "shell"]]) {
+      fireEvent.click(screen.getByRole("combobox", { name: "Başlatılacak araç" }));
+      fireEvent.click(screen.getByRole("option", { name: label }));
+      await waitFor(() => expect(patches.slice(-1)[0]).toEqual({ terminalLaunch }));
+      expect(useSettingsStore.getState().settings?.terminalLaunch).toBe(terminalLaunch);
+    }
+  });
+
   it("updates the auto save setting in both directions", async () => {
     const update = vi.spyOn(ipc, "updateSettings").mockImplementation(async (patch) => ({ ...settings, ...patch }));
     render(<SettingsView />);
