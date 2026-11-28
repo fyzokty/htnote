@@ -8,6 +8,7 @@ export interface AppInfo {
 export type Motion = "system" | "on" | "off";
 export type Theme = "system" | "light" | "dark";
 export type Language = "tr" | "en";
+export type TerminalLaunch = "shell" | "claude" | "codex" | "gemini";
 export type ContentWidth = "narrow" | "comfortable" | "wide" | "full";
 
 export interface Settings {
@@ -16,6 +17,7 @@ export interface Settings {
   lastExportDir: string | null;
   theme: Theme;
   motion: Motion;
+  terminalLaunch: TerminalLaunch;
   language: Language | null;
   sidebarWidth: number;
   sidebarVisible: boolean;

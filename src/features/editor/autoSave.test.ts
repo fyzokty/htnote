@@ -13,7 +13,7 @@ import { resetTabsStoreForTests, useTabsStore } from "@/stores/tabsStore";
 const settings: Settings = {
   rootDir: null, lastExportDir: null, theme: "system", motion: "system", language: null,
   sidebarWidth: 260, sidebarVisible: true, tabSizing: "fixed", contentWidth: "comfortable",
-  editorSplitRatio: 50, editorLivePreview: true, autoSave: true, backlinksExpanded: true,
+  editorSplitRatio: 50, editorLivePreview: true, autoSave: true, backlinksExpanded: true, terminalLaunch: "shell",
   openTabs: [], activeTab: null, expandedFolders: [], onboardingDone: true,
 };
 const base = { html: "old", css: "", js: "", contentHash: "disk-hash" };

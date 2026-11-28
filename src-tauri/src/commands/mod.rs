@@ -455,6 +455,31 @@ pub async fn reveal_in_explorer(app: tauri::AppHandle, rel_path: String) -> Resu
     }).await.map_err(|error| AppError::Internal(error.to_string()))?
 }
 
+fn terminal_directory(root: &std::path::Path, rel_path: &str) -> Result<PathBuf, AppError> {
+    let path = if std::path::Path::new(rel_path) == root {
+        root.to_path_buf()
+    } else {
+        crate::index::resolve_in_root(root, rel_path)?
+    };
+    if !path.exists() { return Err(AppError::NotFound(rel_path.into())); }
+    if !path.is_dir() { return Err(AppError::NotAFolder(rel_path.into())); }
+    Ok(path)
+}
+
+#[tauri::command]
+pub async fn open_terminal(window: tauri::Window, app: tauri::AppHandle, rel_path: String) -> Result<(), AppError> {
+    if window.label() != "main" {
+        return Err(AppError::InvalidName("Terminal launch is only allowed from the main window".into()));
+    }
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app.state::<AppState>();
+        let root = state.root_dir.read().map_err(|error| AppError::Internal(error.to_string()))?;
+        let path = terminal_directory(&root, &rel_path)?;
+        let launch = state.settings.lock().map_err(|error| AppError::Internal(error.to_string()))?.terminal_launch;
+        crate::external::open_terminal(&path, launch)
+    }).await.map_err(|error| AppError::Internal(error.to_string()))?
+}
+
 pub async fn scan_and_replace(state: &AppState) -> Result<Vec<TreeNode>, AppError> {
     let root = state.root_dir.read().map_err(|error| AppError::Internal(error.to_string()))?.clone();
     let result = tauri::async_runtime::spawn_blocking(move || scan::scan(&root))
@@ -558,6 +583,32 @@ mod tests {
     use crate::notes::create::create_note_in;
     use crate::notes::model::{write_metadata_atomic, NoteMetadata};
     use crate::notes::read::read_note_dir;
+
+    #[test]
+    fn terminal_directory_only_accepts_existing_directories_inside_root() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().canonicalize().unwrap();
+        let outside = tempfile::tempdir().unwrap();
+        std::fs::create_dir(root.join("My Note")).unwrap();
+        std::fs::write(root.join("file.html"), "note").unwrap();
+        assert_eq!(terminal_directory(&root, "").unwrap(), root);
+        assert_eq!(terminal_directory(&root, &root.to_string_lossy()).unwrap(), root);
+        assert_eq!(terminal_directory(&root, "My Note").unwrap(), root.join("My Note"));
+        for path in ["../outside", "..\\outside", "My Note/../My Note", &outside.path().to_string_lossy()] {
+            assert!(matches!(terminal_directory(&root, path), Err(AppError::PathOutsideRoot(_))), "{path}");
+        }
+        assert!(matches!(terminal_directory(&root, "missing"), Err(AppError::NotFound(_))));
+        assert!(matches!(terminal_directory(&root, "file.html"), Err(AppError::NotAFolder(_))));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn terminal_directory_rejects_symlink_escape() {
+        let root = tempfile::tempdir().unwrap();
+        let outside = tempfile::tempdir().unwrap();
+        std::os::unix::fs::symlink(outside.path(), root.path().join("escape")).unwrap();
+        assert!(matches!(terminal_directory(root.path(), "escape"), Err(AppError::PathOutsideRoot(_))));
+    }
 
     #[test]
     fn validate_root_dir_command_rejects_note_paths_without_side_effects() {

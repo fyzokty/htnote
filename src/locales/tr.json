@@ -51,6 +51,7 @@
     "cancelMove": "İptal",
     "confirmMove": "Taşı",
     "reveal": "Dosya Gezgininde Göster",
+    "openTerminal": "Terminalde Aç",
     "trash": "Çöpe At"
   },
   "favorites": {
@@ -425,6 +426,15 @@
     "chooseFirst": "Kaydetmeden önce dış değişiklik için bir seçim yapın."
   },
   "settings": {
+    "terminal": "Terminal",
+    "terminalLaunch": "Başlatılacak araç",
+    "terminalOptions": {
+      "shell": "Yalnız kabuk",
+      "claude": "Claude Code",
+      "codex": "Codex CLI",
+      "gemini": "Gemini CLI"
+    },
+    "terminalHint": "Seçtiğiniz CLI aracı kurulu olmalı ve oturum açmış olmalısınız. Not içeriği yapay zekayı yönlendirebilir; aracın izin ayarlarına dikkat edin.",
     "autoSave": "Otomatik kaydet",
     "autoSaveHint": "Düzenlemeyi bıraktıktan kısa süre sonra not diske kaydedilir.",
     "autoSaveOptions": {

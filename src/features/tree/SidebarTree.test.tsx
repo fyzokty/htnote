@@ -8,6 +8,7 @@ import { preferTreeRow } from "@/features/tree/preferTreeRow";
 import { useTreeActions } from "@/features/tree/useTreeActions";
 import type { TreeNode } from "@/lib/types";
 import { resetTreeStoreForTests, useTreeStore } from "@/stores/treeStore";
+import { useUiStore } from "@/stores/uiStore";
 
 const deleteMock = vi.hoisted(() => vi.fn());
 vi.mock("@/features/trash/deleteCoordinator", () => ({ deleteTreeItem: deleteMock }));
@@ -32,6 +33,27 @@ beforeEach(() => {
 });
 
 describe("SidebarTree keyboard focus", () => {
+  it.each([["Not: Note", "A/Note"], ["Klasör: A", "A"]])("opens a terminal for %s through IPC", async (label, relPath) => {
+    const calls: unknown[] = [];
+    mockIPC((command, args) => { if (command === "open_terminal") calls.push(args); });
+    useTreeStore.setState({ expanded: new Set(["A"]) });
+    render(<SidebarTree onOpenNote={vi.fn()} />);
+    fireEvent.contextMenu(screen.getByRole("treeitem", { name: label }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Terminalde Aç" }));
+    await waitFor(() => expect(calls).toEqual([{ relPath }]));
+  });
+
+  it("reports terminal launch failures as an error toast", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    useUiStore.setState({ toasts: [] });
+    mockIPC((command) => { if (command === "open_terminal") throw { code: "IO_ERROR", message: "spawn failed" }; });
+    useTreeStore.setState({ expanded: new Set(["A"]) });
+    render(<SidebarTree onOpenNote={vi.fn()} />);
+    fireEvent.contextMenu(screen.getByRole("treeitem", { name: "Not: Note" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: "Terminalde Aç" }));
+    await waitFor(() => expect(useUiStore.getState().toasts.slice(-1)[0]?.messageKey).toBe("errors.IO_ERROR"));
+  });
+
   it("collapses the folders section and retains direct note counts under filtering", () => {
     useTreeStore.setState({ filterQuery: "missing", tree: [{ type: "folder", name: "missing", relPath: "A", children: [note, { type: "folder", name: "Nested", relPath: "A/Nested", children: [note] }] }] });
     render(<SidebarTree onOpenNote={vi.fn()} />);

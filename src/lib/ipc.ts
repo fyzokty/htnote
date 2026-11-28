@@ -115,6 +115,9 @@ export const ipc = {
   revealInExplorer(relPath: string): Promise<void> {
     return invoke<void>("reveal_in_explorer", { relPath });
   },
+  openTerminal(relPath: string): Promise<void> {
+    return invoke<void>("open_terminal", { relPath });
+  },
   deleteItem(relPath: string): Promise<TrashItem> {
     return invoke<TrashItem>("delete_item", { relPath });
   },

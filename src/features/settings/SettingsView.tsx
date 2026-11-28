@@ -1,5 +1,5 @@
 import { Select } from "@/components/ui/Select";
-import { Folder, Copy, Info, Palette, Monitor, Sun, Moon, NotebookPen, ExternalLink } from "lucide-react";
+import { Folder, Copy, Info, Palette, Monitor, Sun, Moon, NotebookPen, ExternalLink, Terminal } from "lucide-react";
 import { IconButton } from "@/components/ui/IconButton";
 import { TagColorPicker } from "@/features/tags/TagColorPicker";
 import { deriveTags } from "@/features/tags/tags";
@@ -13,6 +13,7 @@ import { changeRootFlow } from "@/features/settings/changeRoot";
 import { notifyError } from "@/lib/errors";
 import { ipc } from "@/lib/ipc";
 import { displayPath } from "@/lib/displayPath";
+import type { TerminalLaunch } from "@/lib/types";
 import { useSettingsStore } from "@/stores/settingsStore";
 
 const repository = "https://github.com/fyzokty/htnote";
@@ -101,6 +102,16 @@ export function SettingsView({ onShowShortcuts }: { onShowShortcuts?: () => void
           <p className="text-sm text-app-muted">{t("tags.colorsHint")}</p>
           {deriveTags(tree).map(({ tag }) => <div key={tag} className="flex items-center justify-between gap-3"><span className="truncate">{tag}</span><TagColorPicker tag={tag} /></div>)}
           </div>
+        </section>
+        <section aria-labelledby="settings-terminal" className="htnote-settings-card">
+          <div className="htnote-settings-card-header"><span className="htnote-settings-icon"><Terminal className="size-5" aria-hidden /></span><div><h3 id="settings-terminal" className="text-xl font-semibold">{t("settings.terminal")}</h3></div></div>
+          <label className="htnote-settings-row"><span id="settings-terminal-launch">{t("settings.terminalLaunch")}</span>
+            <Select aria-labelledby="settings-terminal-launch" aria-describedby="settings-terminal-hint" disabled={!settings} value={settings?.terminalLaunch ?? "shell"}
+              onChange={(value) => void update({ terminalLaunch: value as TerminalLaunch }).catch(notifyError)}
+              className="rounded border border-app-border bg-app-bg px-3 py-2"
+              options={(["shell", "claude", "codex", "gemini"] as const).map((value) => ({ value, label: t(`settings.terminalOptions.${value}`) }))} />
+          </label>
+          <p id="settings-terminal-hint" className="mt-4 text-xs text-app-muted">{t("settings.terminalHint")}</p>
         </section>
         <section aria-labelledby="settings-about" className="htnote-settings-card">
           <div className="htnote-settings-card-header"><span className="htnote-settings-icon"><Info className="size-5" aria-hidden /></span><div><h3 id="settings-about" className="text-xl font-semibold">{t("settings.about")}</h3><p className="text-xs text-app-muted">{t("settings.aboutHint")}</p></div></div>

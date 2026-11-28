@@ -140,6 +140,7 @@ pub fn run() {
             commands::rename_folder,
             commands::move_item,
             commands::reveal_in_explorer,
+            commands::open_terminal,
             commands::delete_item,
             commands::list_trash,
             commands::restore_from_trash,

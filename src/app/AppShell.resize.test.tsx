@@ -28,7 +28,7 @@ const baseSettings: Settings = {
   contentWidth: "comfortable",
   editorSplitRatio: 50,
   editorLivePreview: true,
-  autoSave: true, backlinksExpanded: true,
+  autoSave: true, backlinksExpanded: true, terminalLaunch: "shell",
   openTabs: [],
   activeTab: null,
   expandedFolders: [],
